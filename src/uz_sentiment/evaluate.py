@@ -58,7 +58,9 @@ def compute_metrics(
     )
     metrics: dict[str, Any] = {
         "accuracy": float(accuracy_score(y_true, y_pred)),
-        "macro_f1": float(f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)),
+        "macro_f1": float(
+            f1_score(y_true, y_pred, labels=labels, average="macro", zero_division=0)
+        ),
         "weighted_f1": float(
             f1_score(y_true, y_pred, labels=labels, average="weighted", zero_division=0)
         ),
@@ -188,9 +190,15 @@ def plot_per_class_f1(results: dict[str, dict[str, Any]], path: Path) -> None:
     )
     ax.set_ylim(0, 1)
     ax.set_ylabel("F1", color=_INK_SECONDARY)
-    ax.set_title("Sinflar bo'yicha F1: modellar solishtirmasi", color=_INK, fontsize=12, pad=12)
+    ax.set_title("Sinflar bo'yicha F1: modellar solishtirmasi", color=_INK, fontsize=12, pad=30)
     _style_bar_axes(ax)
-    ax.legend(frameon=False, ncol=len(LABELS), loc="upper left", labelcolor=_INK_SECONDARY)
+    ax.legend(
+        frameon=False,
+        ncol=len(LABELS),
+        loc="lower left",
+        bbox_to_anchor=(0, 1.0),
+        labelcolor=_INK_SECONDARY,
+    )
     _save_figure(fig, path)
 
 
