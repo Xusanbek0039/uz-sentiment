@@ -34,8 +34,11 @@ LABELS: tuple[str, ...] = ("negative", "neutral", "positive")
 
 def stars_to_label(stars: int) -> str:
     """Yulduzlar sonini (1-5) sentiment sinfiga aylantiradi."""
-    if stars not in range(1, 6):
-        raise ValueError(f"Yulduzlar soni 1 dan 5 gacha bo'lishi kerak, berilgan qiymat: {stars!r}")
+    if isinstance(stars, bool) or stars not in range(1, 6):
+        raise ValueError(
+            f"Yulduzlar soni 1 dan 5 gacha bo'lgan butun son bo'lishi kerak, "
+            f"berilgan qiymat: {stars!r}"
+        )
     if stars <= 2:
         return "negative"
     if stars == 3:
