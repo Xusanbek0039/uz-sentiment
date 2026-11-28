@@ -79,6 +79,15 @@ def compute_metrics(
     return metrics
 
 
+def align_proba(proba: np.ndarray, classes: Sequence[str]) -> np.ndarray:
+    """Ehtimolliklar ustunlarini model tartibidan (`classes`) LABELS tartibiga keltiradi."""
+    classes = list(classes)
+    missing = [label for label in LABELS if label not in classes]
+    if missing:
+        raise ValueError(f"Model sinflari orasida yo'q: {missing}. Model sinflari: {classes}")
+    return np.asarray(proba)[:, [classes.index(label) for label in LABELS]]
+
+
 def _confusion(y_true: Sequence[str], y_pred: Sequence[str], normalize: bool) -> np.ndarray:
     """LABELS tartibidagi chalkashlik matritsasini (ixtiyoriy qator bo'yicha ulush) qaytaradi."""
     from sklearn.metrics import confusion_matrix

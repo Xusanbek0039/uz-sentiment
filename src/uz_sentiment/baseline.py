@@ -32,12 +32,12 @@ from uz_sentiment.config import (
     TEXT_COLUMN,
 )
 from uz_sentiment.evaluate import (
+    align_proba,
     compute_metrics,
     plot_confusion_matrix,
     plot_per_class_f1,
     save_metrics,
 )
-from uz_sentiment.predict import ordered_proba
 
 # Belgilar sozlamalari. Word tokenlarida apostrof saqlanadi: "zo'r" -> "zo'r" (standart
 # naqsh "zo" ga kesib qo'yadi).
@@ -510,7 +510,9 @@ def evaluate_on_test(model: Any, test: pd.DataFrame, reports_dir: Path) -> dict[
     y_true = test[LABEL_COLUMN].tolist()
     y_pred = model.predict(test[TEXT_COLUMN])
     has_proba = hasattr(model, "predict_proba")
-    y_proba = ordered_proba(model, test[TEXT_COLUMN]) if has_proba else None
+    y_proba = (
+        align_proba(model.predict_proba(test[TEXT_COLUMN]), model.classes_) if has_proba else None
+    )
     metrics = compute_metrics(y_true, y_pred, y_proba)
     save_metrics(metrics, reports_dir / "test_metrics.json")
     plot_confusion_matrix(y_true, y_pred, reports_dir / "confusion_matrix.png")

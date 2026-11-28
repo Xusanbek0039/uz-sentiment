@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from uz_sentiment.evaluate import (
+    align_proba,
     compute_metrics,
     error_samples,
     plot_confusion_matrix,
@@ -76,3 +77,11 @@ def test_error_samples_limits_per_pair() -> None:
     df = pd.DataFrame({"text": [f"m{i}" for i in range(10)], "label": ["neutral"] * 10})
     samples = error_samples(df, ["negative"] * 10, n=3, seed=42)
     assert len(samples) == 3
+
+
+def test_align_proba_reorders_columns() -> None:
+    proba = np.array([[0.7, 0.2, 0.1]])
+    aligned = align_proba(proba, ["positive", "negative", "neutral"])
+    assert aligned.tolist() == [[0.2, 0.1, 0.7]]
+    with pytest.raises(ValueError, match="yo'q"):
+        align_proba(proba, ["positive", "negative", "other"])
