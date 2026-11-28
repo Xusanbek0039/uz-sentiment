@@ -197,7 +197,8 @@ def format_stats(stats: dict[str, Any]) -> str:
     """Statistikani konsol uchun o'qilishi oson jadvalga aylantiradi."""
     lines = ["Deduplikatsiya:"]
     lines += [f"  {key:<27} {value:>8}" for key, value in stats["deduplication"].items()]
-    lines += ["", "Bo'linmalar:", f"  {'':<6} {'jami':>7}  " + "  ".join(f"{x:<16}" for x in LABELS)]
+    header = f"  {'':<6} {'jami':>7}  " + "  ".join(f"{label:<16}" for label in LABELS)
+    lines += ["", "Bo'linmalar:", header]
     for name, part in stats["splits"].items():
         cells = "  ".join(_format_count(part["labels"][label]) for label in LABELS)
         lines.append(f"  {name:<6} {part['total']:>7}  {cells}")

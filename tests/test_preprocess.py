@@ -22,7 +22,12 @@ def test_normalize_text_applies_nfc() -> None:
 
 @pytest.mark.parametrize(
     ("text", "expected"),
-    [("zooooor", "zoor"), ("ZOOOR!!!", "zoor!!!"), ("yaxshii", "yaxshii"), ("1000 so'm", "1000 so'm")],
+    [
+        ("zooooor", "zoor"),
+        ("ZOOOR!!!", "zoor!!!"),
+        ("yaxshii", "yaxshii"),
+        ("1000 so'm", "1000 so'm"),
+    ],
 )
 def test_normalize_text_shortens_repeated_letters(text: str, expected: str) -> None:
     assert normalize_text(text) == expected
