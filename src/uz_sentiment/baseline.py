@@ -37,6 +37,7 @@ from uz_sentiment.evaluate import (
     plot_per_class_f1,
     save_metrics,
 )
+from uz_sentiment.predict import ordered_proba
 
 # Belgilar sozlamalari. Word tokenlarida apostrof saqlanadi: "zo'r" -> "zo'r" (standart
 # naqsh "zo" ga kesib qo'yadi).
@@ -504,13 +505,6 @@ def model_config(
     }
 
 
-def ordered_proba(model: Any, texts: pd.Series | list[str]) -> np.ndarray:
-    """predict_proba ustunlarini LABELS tartibiga keltiradi."""
-    proba = model.predict_proba(texts)
-    order = [list(model.classes_).index(label) for label in LABELS]
-    return proba[:, order]
-
-
 def evaluate_on_test(model: Any, test: pd.DataFrame, reports_dir: Path) -> dict[str, Any]:
     """Eng yaxshi modelni test'da bir marta baholaydi, metrikalar va matritsani saqlaydi."""
     y_true = test[LABEL_COLUMN].tolist()
@@ -584,11 +578,13 @@ def main(argv: list[str] | None = None) -> int:
     results: dict[str, ExperimentResult] = {}
     for experiment_id in ids:
         print(f"{experiment_id} boshlandi...", flush=True)
+        start = time.perf_counter()
         try:
             results[experiment_id] = run_one(experiment_id, train, val, results)
         except ValueError as exc:
             print(f"Xato: {exc}", file=sys.stderr)
             return 1
+        print(f"{experiment_id} tugadi: {time.perf_counter() - start:.0f} s", flush=True)
     table = experiments_table([row for result in results.values() for row in result.rows])
     if args.only:
         table = merge_with_existing(table, EXPERIMENTS_PATH)

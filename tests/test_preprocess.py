@@ -204,9 +204,7 @@ def test_drop_non_text_removes_other_script() -> None:
 
 
 def test_clean_reports_non_text_removed() -> None:
-    raw = _frame(
-        [(".", "negative"), (".", "negative"), ("5", "positive"), ("yaxshi", "positive")]
-    )
+    raw = _frame([(".", "negative"), (".", "negative"), ("5", "positive"), ("yaxshi", "positive")])
     deduplicated, cleaned, stats = clean(raw)
     assert len(deduplicated) == 3
     assert cleaned["text"].tolist() == ["yaxshi"]
