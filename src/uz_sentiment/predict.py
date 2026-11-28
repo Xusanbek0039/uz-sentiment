@@ -11,6 +11,7 @@ from typing import Any
 import numpy as np
 
 from uz_sentiment.config import BASELINE_MODEL_PATH, LABELS
+from uz_sentiment.evaluate import align_proba
 from uz_sentiment.preprocess import detect_script, normalize_text
 
 UNDETERMINED_MESSAGE: str = (
@@ -20,10 +21,8 @@ UNDETERMINED_MESSAGE: str = (
 
 
 def ordered_proba(model: Any, texts: Any) -> np.ndarray:
-    """predict_proba ustunlarini LABELS tartibiga keltiradi."""
-    proba = model.predict_proba(texts)
-    order = [list(model.classes_).index(label) for label in LABELS]
-    return proba[:, order]
+    """Model ehtimolliklarini LABELS tartibida qaytaradi."""
+    return align_proba(model.predict_proba(texts), model.classes_)
 
 
 def is_predictable(normalized: str) -> bool:
