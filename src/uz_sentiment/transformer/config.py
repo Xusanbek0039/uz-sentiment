@@ -22,6 +22,10 @@ MAX_EXPECTED_HOURS: float = 2.0
 
 LOGGING_STEPS: int = 100
 
+# Tensor yadrosiz GPU'lar: fp16 autocast bu kartalarda fp32 dan sekin (GTX 1650 da ~5x sekin
+# o'lchandi), shuning uchun avtomatik rejimda fp16 yoqilmaydi
+FP16_SLOW_GPU_MARKERS: tuple[str, ...] = ("GTX 16",)
+
 # Inference: bir martada nechta matn modeldan o'tadi
 INFERENCE_BATCH_SIZE: int = 64
 
@@ -55,6 +59,7 @@ class TrainConfig:
     fp16: bool | None = None
     gradient_accumulation_steps: int = 1
     early_stopping_patience: int = 1
+    group_by_length: bool = True
     experiment_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -79,12 +84,10 @@ class TrainConfig:
         return self.output_dir / self.run_id
 
     def resolved_fp16(self) -> bool:
-        """fp16 berilmagan bo'lsa, CUDA mavjudligiga qarab aniqlaydi."""
+        """fp16 berilmagan bo'lsa: CUDA bor va GPU tez fp16'ni qo'llasa True."""
         if self.fp16 is not None:
             return self.fp16
-        import torch
-
-        return torch.cuda.is_available()
+        return fast_fp16_available()
 
     def to_dict(self) -> dict[str, Any]:
         """JSON uchun lug'at (Path satrga aylantiriladi)."""
@@ -92,3 +95,14 @@ class TrainConfig:
         data["output_dir"] = str(self.output_dir)
         data["run_id"] = self.run_id
         return data
+
+
+def fast_fp16_available() -> bool:
+    """CUDA GPU bor va u fp16 da tezroq ishlaydi (compute capability >= 7.0, GTX 16xx emas)."""
+    import torch
+
+    if not torch.cuda.is_available():
+        return False
+    name = torch.cuda.get_device_name(0)
+    slow = any(marker in name for marker in FP16_SLOW_GPU_MARKERS)
+    return torch.cuda.get_device_capability(0) >= (7, 0) and not slow

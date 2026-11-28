@@ -188,7 +188,8 @@ def training_arguments(config: TrainConfig, checkpoints: Path) -> TrainingArgume
         gradient_accumulation_steps=config.gradient_accumulation_steps,
         learning_rate=config.lr,
         num_train_epochs=config.epochs,
-        warmup_ratio=config.warmup_ratio,
+        # transformers 5.x: [0, 1) oralig'idagi float umumiy qadamlarning ulushi sifatida olinadi
+        warmup_steps=config.warmup_ratio,
         weight_decay=config.weight_decay,
         eval_strategy="epoch",
         save_strategy="epoch",
@@ -204,6 +205,8 @@ def training_arguments(config: TrainConfig, checkpoints: Path) -> TrainingArgume
         seed=config.seed,
         data_seed=config.seed,
         dataloader_num_workers=0,
+        # O'xshash uzunlikdagi matnlar bitta batch'da: padding va vaqt kamayadi
+        train_sampling_strategy="group_by_length" if config.group_by_length else "random",
     )
 
 
@@ -368,7 +371,8 @@ def train(config: TrainConfig, limit_hours: float | None = MAX_EXPECTED_HOURS) -
         **gpu_info(),
     }
     save_run(trainer, tokenizer, config, summary, val_metrics)
-    append_experiment(experiment_row(config, val_metrics, summary))
+    if config.subset is None:
+        append_experiment(experiment_row(config, val_metrics, summary))
     return {"stopped": False, "val": val_metrics, **summary}
 
 
@@ -397,6 +401,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--subset", type=int, default=None, help="Smoke test uchun train hajmi")
     parser.add_argument("--patience", type=int, default=defaults.early_stopping_patience)
     parser.add_argument("--experiment-id", default=None, help="Masalan T1")
+    parser.add_argument(
+        "--fp16",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="Berilmasa avtomatik: CUDA bor va GPU tez fp16'ni qo'llasa yoqiladi",
+    )
     parser.add_argument("--output-dir", type=Path, default=defaults.output_dir)
     parser.add_argument(
         "--allow-long",
@@ -420,6 +430,7 @@ def config_from_args(args: argparse.Namespace) -> TrainConfig:
         gradient_accumulation_steps=args.grad_accum,
         early_stopping_patience=args.patience,
         experiment_id=args.experiment_id,
+        fp16=args.fp16,
     )
 
 

@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from uz_sentiment.config import LABELS
-from uz_sentiment.transformer.config import TrainConfig
+from uz_sentiment.transformer.config import TrainConfig, fast_fp16_available
 from uz_sentiment.transformer.data import (
     ID2LABEL,
     LABEL2ID,
@@ -89,3 +89,28 @@ def test_train_config_run_id_and_validation() -> None:
     assert TrainConfig(fp16=False).resolved_fp16() is False
     with pytest.raises(ValueError, match="class_weighting"):
         TrainConfig(class_weighting="focal")
+
+
+@pytest.mark.parametrize(
+    ("available", "name", "capability", "expected"),
+    [
+        (False, "", (0, 0), False),
+        (True, "NVIDIA GeForce GTX 1650", (7, 5), False),
+        (True, "Tesla T4", (7, 5), True),
+        (True, "Tesla P100-PCIE-16GB", (6, 0), False),
+    ],
+)
+def test_fast_fp16_rule(
+    monkeypatch: pytest.MonkeyPatch,
+    available: bool,
+    name: str,
+    capability: tuple[int, int],
+    expected: bool,
+) -> None:
+    torch = pytest.importorskip("torch")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: available)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda _=0: name)
+    monkeypatch.setattr(torch.cuda, "get_device_capability", lambda _=0: capability)
+    assert fast_fp16_available() is expected
+    assert TrainConfig().resolved_fp16() is expected
+    assert TrainConfig(fp16=True).resolved_fp16() is True
