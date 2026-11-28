@@ -1,0 +1,61 @@
+text,true_label,pred_label,pred_proba,category
+ichida kam,neutral,negative,0.534384387596676,label_noise
+tez g'ijim bolarkan lekin 100 cotton,positive,neutral,0.5103647791655974,mixed
+boshni ogritmas ekan judayam yaxshi,positive,negative,0.4309089556576635,negation
+bitasi sochlik keldi va bita kok aytkandim 2ta pushti keldi,neutral,negative,0.47451315419866114,label_noise
+"rasmdagidek yemas,undanam chiroyli",positive,neutral,0.3978301113401519,negation
+men o'ylaganimdan ko'ra kichik ekan. paxtali tampon qutidan chiqmadi.,neutral,negative,0.5304091439978301,label_noise
+assalomu alekum manga tel qivorila 994808040,positive,negative,0.4907081482103939,short
+uncha yaxshimas 1 toldirishga yetadi boldi nechimarta toldirishiniyam yozilar aksalar ga ishonib bomas ekan men ogan narsam 1000000 milondan 256000 sikitga deb ogandim 1000000 milonga odam kuyadi yaxshi narsalardi tafsiya qililar,neutral,negative,0.6391816288572832,label_noise
+foydasiz narsa,neutral,negative,0.6616103042906663,label_noise
+juda yodi,positive,neutral,0.3647189170213534,spelling
+"yomon emas, zaryad tavsifda berilgani kabi ko'p vaqt foydalanib bo'lmaydi. kopiya variant sifatida yaxshi desa bo'ladi",negative,neutral,0.5457275171528878,mixed
+nosil dva dnya i zablidnel,neutral,negative,0.4365864638210541,russian
+ishladi aux olmali telfonda yahwi ekan,positive,negative,0.3908228329937153,spelling
+assalomu alaykum buni 37 zakaz qilgan edik 36 keldi,neutral,negative,0.6948441608479672,label_noise
+ozgina qirilgan joyi bor ekan lekin bilinmaydi. lekin zo'r yoqdi.,positive,neutral,0.5583654047505203,mixed
+tele fonga qanaqa ulidi,neutral,negative,0.44999557695502646,model
+qoniqarli yemas. maxsulot shikastlangan .,negative,neutral,0.49506128109438,negation
+"neploxiye teni ,krome odnogo ottenka .",neutral,negative,0.4239508786562819,russian
+tak see.,negative,positive,0.4130517433542458,russian
+"juda nozik ekan , tikka turmaykan telefon , ko'proq qayirsa sinib qolish ehtimoli katta",positive,negative,0.4993302585842963,label_noise
+materiali yaxshi lekin mahkam turmas ekan,positive,neutral,0.5223328454611541,mixed
+ozgina erib ketib kelarkan,positive,neutral,0.42270585000639127,label_noise
+nu sredni,positive,neutral,0.5874244818200466,russian
+"aynan men tanlagan rasmligisi kemadi,lekin yaxshi,",positive,neutral,0.5195317674256342,mixed
+sumka yaxshi ekan. sifati uncha yaxshiday ko'ribmayapdi,positive,neutral,0.4178337674555226,mixed
+yesa boladi lekin yog'di hidi bor,negative,neutral,0.5650001892032419,mixed
+yahshi narsa emas g'alatiroq,positive,negative,0.5829058476759679,label_noise
+tufli chiroyli ekan lekin kottaga uxwerkan,positive,neutral,0.48301323762753595,mixed
+"yaxshi isitar ekan. kabel ozgina kaltalik qildi, lekin muammo emas. udlinitel ovolasila.",positive,neutral,0.512860119359919,mixed
+hali ishlatmabman,negative,positive,0.6954876988574439,label_noise
+hali omadim bunsni,negative,positive,0.40408554610323727,label_noise
+ermak uchun boladi lekin ishlatganim yuq,positive,neutral,0.5203161751399733,mixed
+pulga yarsha quloqichin zayrani yaxshi ushlaydi sifati unachlik yaxshi mas,positive,negative,0.5011291742317614,mixed
+"vanelinlik suragan edim, lekin bananlik berishibdi xa mayli.",positive,negative,0.47907611192430455,mixed
+"mikrofonni qalpoqchasiga zarar yetgan, ezilgan. va yana mahsulotni qo'l uchida qutisiga solinga, ochsa tushib ketadi",negative,neutral,0.44159372691278403,model
+yaxshi ekan lekin rangi qora keldi siyoh rangidan zakaz qiludm,positive,neutral,0.4594871095255568,mixed
+"yoqdi lekin,sigaret sig'madi...",negative,neutral,0.3921456671227278,mixed
+juda kuchlik emas lekin yaxwi,negative,neutral,0.5310259242278789,mixed
+mani kiprigimi paska qaraganidi korrlerda 1ta da chiroyli tepaga qaragan kiprik qib qoydi layk,positive,negative,0.43734022787522936,spelling
+"yaxshi ekan,faqat zaryadkasi 15 minutda tugayapti",positive,neutral,0.453908604164038,mixed
+kitob qogozining sifati past ekan.,neutral,negative,0.559458378787616,label_noise
+bitasiga simkarta tushmaypdi shuni alshitirib beraszlrmi ?),neutral,negative,0.46376403711193787,label_noise
+vidyodaka zo'rmasakanku lekn yolani ketqizdi ancha iwqalaw kerekan,negative,neutral,0.36418678858082904,negation
+chlevlv,negative,neutral,0.3747266523639019,short
+"ruchkada yaxwi yozilmasakan,qalamda umuman yozilmasakan.salafandan ovotganda ehtiyot bo'lish kerekan,yopishqoq joyiga yopiwib qolsa rasmini ko'chirvorarkan",neutral,negative,0.5427396773805757,label_noise
+źor,neutral,positive,0.4681427302197992,label_noise
+zaryadi tez tugarkan va keyin zaryadchigi ham yo'q,neutral,negative,0.5078439974700459,label_noise
+qogozni rangini ham yozib qo'yinglar. man oq qog'oz deb o'ylagandim,negative,neutral,0.45244793510028375,model
+4kun deganda zo'rg'a keldi iltimos mas'uliyatli bo'linglar,negative,neutral,0.4753395264401415,model
+bularga faqat 6 smli zapas sigar ekan lekn boshqa narsalari yaxshi ko'rinishi alo,negative,positive,0.4825564170104297,mixed
+tez snb ketarka,negative,neutral,0.47714678803947425,spelling
+gng,positive,negative,0.37773403490095875,short
+"qora qopqoqli pepsidan yutgandik, lekin oddiy pepsi ekan.",positive,neutral,0.4099878100367826,label_noise
+tezda yetib keldi videoda kursatilgan xamma narsasi bor zvuk eshitilishi xam yaxshi xiaomi 13 lite ga ulanishi xam yaxshi raxmat lekin gaplashayotganda meni ovozim deyarli eshitilmayapti mikrafoni judayam past tugrisi bundan yaxshirogini kutgandim,positive,neutral,0.5102666891849458,mixed
+man xoxlagandeg,positive,negative,0.5592839030195855,spelling
+sifati juda ayanchli,negative,positive,0.45603450973549875,model
+imeykadan utsin keyin baxo,neutral,negative,0.651196141165544,model
+kittay eken fotodanda,negative,neutral,0.39599290879952426,spelling
+xidi zor nu yopshko,negative,positive,0.46969849947355824,mixed
+boladi narmalniy lekn judayam kop ekan toshlari ortib qolarkan,positive,neutral,0.509065148729601,mixed

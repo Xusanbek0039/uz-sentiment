@@ -368,26 +368,60 @@ def section_conclusions(
     metrics = compute_metrics(frame[TRUE_COLUMN].tolist(), frame[PRED_COLUMN].tolist())
     neutral = metrics["per_class"]["neutral"]
     shares = _review_shares(review)
-    fixable = shares.get("negation", 0) + shares.get("mixed", 0) + shares.get("model", 0)
-    unfixable = shares.get("label_noise", 0)
+    fixable = shares.get("mixed", 0) + shares.get("negation", 0) + shares.get("model", 0)
     return [
         "",
         "## 6. Xulosa: transformer (5-kun) nimani tuzatadi",
         "",
-        f"- **Tuzatishi kutiladi (~{fixable:.0f}% xatolar, qo'lda namuna bo'yicha):** inkor, "
-        "aralash fikr va matn aniq bo'lsa ham model adashgan holatlar. TF-IDF so'z tartibini "
-        "ko'rmaydi: \"emas\" alohida belgi bo'lib, qaysi so'zni inkor qilayotganini bilmaydi. "
-        f"Inkor testida baseline atigi {int(negation['flipped'].sum())} / {len(negation)} "
-        "juftlikda bashoratini o'zgartirdi.",
-        '- **Qisman tuzatadi:** imlo variantlari va translit. Subword tokenizatsiya "zor" / '
-        '"zo\'r" / "zur" ni yaqinlashtiradi, lekin XLM-R o\'zbekcha lotin translitni kam ko\'rgan.',
-        f"- **Tuzata olmaydi (~{unfixable:.0f}%):** label shovqini. Yulduz bahosi matnga zid "
-        'bo\'lsa ("zo\'r ekan" 1★), har qanday model "xato" qiladi. Bu xatolar test '
-        "metrikasining shiftini pasaytiradi.",
+        f"- **Tuzatishi kutiladi (~{fixable:.0f}% xatolar, qo'lda namuna bo'yicha):** aralash "
+        f"fikr ({shares.get('mixed', 0):.0f}%), murakkab gapdagi inkor "
+        f"({shares.get('negation', 0):.0f}%) va matn aniq bo'lsa ham model adashgan holatlar "
+        f"({shares.get('model', 0):.0f}%). TF-IDF so'zlarni og'irliklar yig'indisi sifatida "
+        "ko'radi: \"sifati zo'r, lekin kech keldi\" da ijobiy va salbiy belgilar bir-birini "
+        "yo'qqa chiqaradi va natija ko'pincha neutral bo'ladi. Transformer gapning qaysi qismi "
+        "asosiy ekanini kontekstdan o'rganishi mumkin.",
+        _negation_conclusion(negation, shares),
+        "- **Qisman tuzatadi:** imlo variantlari va translit "
+        f"({shares.get('spelling', 0) + shares.get('russian', 0):.0f}%). Subword tokenizatsiya "
+        '"yahwi" / "yaxshi" kabi variantlarni yaqinlashtiradi, lekin XLM-R o\'zbekcha lotin '
+        "translitni kam ko'rgan.",
+        f"- **Tuzata olmaydi (~{shares.get('label_noise', 0):.0f}%):** label shovqini. Yulduz "
+        "bahosi matnga zid bo'lsa (3-bo'limdagi eng ishonchli xatolar deyarli hammasi shunday: "
+        '"zo\'r gapyo rahmat" 1-2★), har qanday model "xato" qiladi. Bu xatolar test '
+        "metrikasining shiftini pasaytiradi." + _sarcasm_note(review),
         f"- **Neutral sinf** eng zaif (test F1 {neutral['f1']:.3f}, recall "
         f"{neutral['recall']:.3f}): 3★ sharhlar ko'pincha yumshoq shikoyat yoki yumshoq maqtov, "
-        "ya'ni bu sinfning o'zi noaniq. Transformer bilan ham eng past F1 shu sinfda bo'ladi.",
+        "ya'ni bu sinfning o'zi noaniq. Transformer bilan ham eng past F1 shu sinfda "
+        "bo'lishi kutiladi.",
     ]
+
+
+def _negation_conclusion(negation: pd.DataFrame, shares: dict[str, float]) -> str:
+    """Inkor testi va qo'lda namuna natijasiga qarab inkor haqidagi xulosa."""
+    flipped, total = int(negation["flipped"].sum()), len(negation)
+    if flipped >= 0.8 * total:
+        head = (
+            f"- **Inkor:** qisqa juftliklarda baseline inkorni ushlaydi ({flipped} / {total}), "
+            "chunki word bigramlar (`yaxshi emas`, `zo'r emas`) va `-ma-` char n-grammalari "
+            "(`madi`, `may`) eng kuchli negative belgilar orasida."
+        )
+    else:
+        head = (
+            f"- **Inkor:** baseline qisqa juftliklarning ham atigi {flipped} / {total} tasida "
+            "inkorni sezdi, transformer bu yerda katta yaxshilanish berishi kutiladi."
+        )
+    return (
+        head + " Qoidalar xatolarning ko'p qismida inkor so'zini topadi, lekin qo'lda namunada "
+        f"inkor asosiy sabab bo'lgan xatolar atigi {shares.get('negation', 0):.0f}%: inkor "
+        'odatda aralash gap ichida keladi ("rasmdagidek yemas, undanam chiroyli").'
+    )
+
+
+def _sarcasm_note(review: pd.DataFrame | None) -> str:
+    """Qo'lda namunada kinoya bo'lmasa, shuni qayd etadi."""
+    if review is None or (review[CATEGORY_COLUMN] == "sarcasm").any():
+        return ""
+    return " Qo'lda ko'rilgan namunada kinoya uchramadi."
 
 
 def _review_shares(review: pd.DataFrame | None) -> dict[str, float]:

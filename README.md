@@ -30,6 +30,9 @@ Python 3.10+ talab qilinadi.
 make setup       # .venv yaratish va bog'liqliklarni o'rnatish
 make data        # datasetni yuklab, data/raw/uzum_reviews.parquet ga saqlash
 make preprocess  # tozalash, deduplikatsiya, data/processed/{train,val,test}.parquet
+make baseline    # TF-IDF tajribalari (~15 daqiqa), eng yaxshi model -> models/baseline/
+make error-analysis              # reports/baseline/error_analysis.md
+make predict TEXT="zo'r ekan"    # bitta matn uchun bashorat
 make test        # testlar
 make lint        # ruff tekshiruvi
 ```
@@ -43,6 +46,9 @@ python -m venv .venv
 
 .venv\Scripts\python -m uz_sentiment.data
 .venv\Scripts\python -m uz_sentiment.preprocess
+.venv\Scripts\python -m uz_sentiment.baseline            # yoki: --only E4
+.venv\Scripts\python -m uz_sentiment.error_analysis
+.venv\Scripts\python -m uz_sentiment.predict "zo'r ekan, tez yetib keldi"
 .venv\Scripts\python -m pytest -q
 .venv\Scripts\python -m ruff check src tests
 ```
@@ -126,26 +132,79 @@ sinflardagi xatolar ham natijaga to'liq ta'sir qiladi.
 ```
 uz-sentiment/
 ├── pyproject.toml
-├── Makefile              # setup, data, preprocess, test, lint
+├── Makefile              # setup, data, preprocess, baseline, error-analysis, predict, test, lint
 ├── README.md
 ├── src/uz_sentiment/
 │   ├── __init__.py
 │   ├── config.py         # yo'llar, dataset ID, ustun nomlari, label xaritasi
 │   ├── data.py           # yuklash, label qo'shish, statistika, CLI
-│   └── preprocess.py     # normallashtirish, deduplikatsiya, stratified split, CLI
-├── tests/
-│   ├── test_data.py
-│   └── test_preprocess.py
-├── reports/              # data_stats.json
+│   ├── preprocess.py     # normallashtirish, deduplikatsiya, stratified split, CLI
+│   ├── evaluate.py       # model turiga bog'liq bo'lmagan metrikalar va grafikalar
+│   ├── baseline.py       # TF-IDF + chiziqli model tajribalari, CLI
+│   ├── predict.py        # saqlangan model bilan bashorat (API shu modulga tayanadi), CLI
+│   └── error_analysis.py # test xatolari tahlili -> Markdown hisobot
+├── tests/                # test_data, test_preprocess, test_evaluate, test_baseline,
+│                         # test_predict, test_error_analysis
+├── reports/
+│   ├── data_stats.json
+│   ├── experiments.csv   # har bir tajriba va grid nuqtasi
+│   └── baseline/         # test_metrics.json, PNG grafikalar, error_analysis.md
 ├── data/raw/             # yuklangan ma'lumotlar (git'ga kirmaydi)
 ├── data/processed/       # tozalangan ma'lumotlar (git'ga kirmaydi)
 ├── notebooks/
-└── models/               # o'qitilgan modellar (git'ga kirmaydi)
+└── models/               # o'qitilgan modellar (git'ga kirmaydi, MODEL_CARD.md bundan mustasno)
 ```
 
 ## Natijalar
 
-| Model        | Accuracy | Macro F1 | Izoh   |
-|--------------|:--------:|:--------:|--------|
-| TF-IDF       |          |          | 4-kun  |
-| XLM-RoBERTa  |          |          | 5-kun  |
+### TF-IDF baseline (4-kun)
+
+Barcha modellar sklearn `Pipeline`, `random_state=42`. Giperparametrlar faqat **val**
+to'plamida macro-F1 bo'yicha tanlangan, test'ga eng oxirida bir marta tegilgan.
+To'liq grid: [`reports/experiments.csv`](reports/experiments.csv).
+
+| ID | Model | Eng yaxshi parametrlar | Val macro-F1 | Val acc | F1 neg | F1 neu | F1 pos |
+|----|-------|------------------------|:---:|:---:|:---:|:---:|:---:|
+| D1 | Majority (hammasi positive) | - | 0.278 | 0.716 | 0.000 | 0.000 | 0.835 |
+| D2 | Stratified random | - | 0.333 | 0.575 | 0.237 | 0.043 | 0.720 |
+| E1 | word 1-2 | C=3, min_df=2 | 0.603 | **0.888** | 0.821 | 0.049 | 0.940 |
+| E2 | word 1-2, balanced | C=0.3, min_df=2 | 0.649 | 0.839 | 0.792 | 0.239 | 0.915 |
+| E3 | char_wb 2-5, balanced | C=1, min_df=5 | 0.660 | 0.851 | 0.812 | 0.243 | 0.926 |
+| **E4** | **word + char_wb, balanced** | **C=0.3, min_df=2** | **0.665** | 0.859 | 0.817 | **0.247** | 0.930 |
+| E5 | E4 + sample_weight=log1p(n) | C=0.3, min_df=2 | 0.662 | 0.854 | 0.815 | 0.244 | 0.927 |
+| E6 | E4 belgilari + LinearSVC | C=0.3 | 0.650 | 0.878 | 0.822 | 0.186 | 0.941 |
+
+E1–E5: `OneVsRestClassifier(LogisticRegression(solver="liblinear"))`. `saga` bu hajmda bitta
+fit uchun 10 daqiqadan ko'p vaqt oldi. Char lug'ati `min_df=2` da 172k belgi, shuning
+uchun `max_features=500k` grid nuqtalari 200k bilan bir xil bo'ladi. Ular o'qitilmagan,
+CSV'da izoh bilan qoldirilgan.
+
+**Eng yaxshi model (E4) test to'plamida:** macro-F1 **0.663**, accuracy 0.855,
+weighted-F1 0.869. Sinflar bo'yicha F1: negative 0.813, neutral 0.250, positive 0.928.
+Val (0.665) va test (0.663) natijalari deyarli bir xil, overfit belgisi yo'q.
+
+| Chalkashlik matritsasi (test) | Sinflar bo'yicha F1 |
+|---|---|
+| ![](reports/baseline/confusion_matrix.png) | ![](reports/baseline/per_class_f1.png) |
+
+**Xatolar tahlilidan asosiy xulosalar** (to'liq:
+[`reports/baseline/error_analysis.md`](reports/baseline/error_analysis.md)):
+
+- `class_weight="balanced"` eng katta yutuq: neutral F1 0.05 → 0.24 (E1 → E2). Uning
+  evaziga accuracy pasayadi, shuning uchun accuracy bu yerda chalg'ituvchi metrika.
+- Neutral sinf asosiy muammo: test'dagi neutral sharhlarning 45% i negative deb
+  bashorat qilinadi. Qo'lda ko'rilgan 60 ta xatoning **28%** i label shovqini (matn va
+  yulduz mos emas). Eng ishonchli 15 ta xato deyarli hammasi aynan shunday: "zo'r gapyo
+  rahmat" 1-2★ bilan.
+- Xatolarning eng katta guruhi **aralash fikr** (33%): "materiali yaxshi lekin mahkam
+  turmas ekan". TF-IDF ijobiy va salbiy belgilarni yig'adi va natija ko'pincha neutral
+  chiqadi.
+- Qisqa inkor juftliklarini baseline 10/10 to'g'ri ajratadi (`zo'r emas`, `yoqmadi`),
+  lekin murakkab gapdagi inkorda adashadi.
+
+### Umumiy jadval
+
+| Model        | Test accuracy | Test macro-F1 | Izoh   |
+|--------------|:-------------:|:-------------:|--------|
+| TF-IDF (E4)  | 0.855         | 0.663         | 4-kun, [model kartasi](models/baseline/MODEL_CARD.md) |
+| XLM-RoBERTa  |               |               | 5-kun  |
