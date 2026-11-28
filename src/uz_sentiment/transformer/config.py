@@ -22,6 +22,9 @@ MAX_EXPECTED_HOURS: float = 2.0
 
 LOGGING_STEPS: int = 100
 
+# Inference: bir martada nechta matn modeldan o'tadi
+INFERENCE_BATCH_SIZE: int = 64
+
 # Model ID -> qisqa nom (run_id uchun)
 MODEL_SHORT_NAMES: dict[str, str] = {
     "tahrirchi/tahrirchi-bert-base": "tahrirchi-base",
