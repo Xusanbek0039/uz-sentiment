@@ -86,6 +86,9 @@ def test_train_config_run_id_and_validation() -> None:
     assert TrainConfig(model_name="xlm-roberta-base", subset=2000).run_id == (
         "xlmr-base_balanced_subset2000"
     )
+    assert TrainConfig(model_name="xlm-roberta-base", class_weighting="sqrt", lr=1e-5).run_id == (
+        "xlmr-base_sqrt_lr1e-05"
+    )
     assert TrainConfig(fp16=False).resolved_fp16() is False
     with pytest.raises(ValueError, match="class_weighting"):
         TrainConfig(class_weighting="focal")

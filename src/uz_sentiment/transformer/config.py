@@ -7,6 +7,7 @@ from typing import Any
 from uz_sentiment.config import RANDOM_SEED, TRANSFORMER_MODELS_DIR
 
 WEIGHTING_SCHEMES: tuple[str, ...] = ("none", "balanced", "sqrt")
+DEFAULT_LR: float = 2e-5
 
 # max_length tanlash qoidasi: 99-persentilni qamrab oladigan, 8 ga karrali, 128 dan oshmagan
 MAX_LENGTH_MULTIPLE: int = 8
@@ -48,7 +49,7 @@ class TrainConfig:
     model_name: str = "tahrirchi/tahrirchi-bert-base"
     max_length: int | None = None
     batch_size: int = 32
-    lr: float = 2e-5
+    lr: float = DEFAULT_LR
     epochs: int = 3
     warmup_ratio: float = 0.06
     weight_decay: float = 0.01
@@ -73,10 +74,11 @@ class TrainConfig:
 
     @property
     def run_id(self) -> str:
-        """Natija papkasi nomi: model qisqa nomi + weighting (+ subset)."""
+        """Natija papkasi nomi: model qisqa nomi + weighting (+ nostandart lr, + subset)."""
         short = MODEL_SHORT_NAMES.get(self.model_name, self.model_name.split("/")[-1])
-        suffix = f"_subset{self.subset}" if self.subset else ""
-        return f"{short}_{self.class_weighting}{suffix}"
+        lr = f"_lr{self.lr:g}" if self.lr != DEFAULT_LR else ""
+        subset = f"_subset{self.subset}" if self.subset else ""
+        return f"{short}_{self.class_weighting}{lr}{subset}"
 
     @property
     def run_dir(self) -> Path:
