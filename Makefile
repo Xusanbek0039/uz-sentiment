@@ -2,7 +2,7 @@
 VENV := .venv
 PYTHON := $(VENV)/bin/python
 
-.PHONY: setup data preprocess test lint
+.PHONY: setup data preprocess baseline error-analysis predict test lint
 
 setup:
 	python3 -m venv $(VENV)
@@ -14,6 +14,17 @@ data:
 
 preprocess:
 	$(PYTHON) -m uz_sentiment.preprocess
+
+baseline:
+	$(PYTHON) -m uz_sentiment.baseline
+
+error-analysis:
+	$(PYTHON) -m uz_sentiment.error_analysis
+
+# Misol: make predict TEXT="zo'r ekan, tez yetib keldi"
+TEXT ?= zo'r ekan, tez yetib keldi
+predict:
+	$(PYTHON) -m uz_sentiment.predict "$(TEXT)"
 
 test:
 	$(PYTHON) -m pytest -q

@@ -18,3 +18,6 @@ data/processed/*
 !data/processed/.gitkeep
 models/*
 !models/.gitkeep
+!models/baseline/
+models/baseline/*
+!models/baseline/MODEL_CARD.md
