@@ -2,7 +2,7 @@
 VENV := .venv
 PYTHON := $(VENV)/bin/python
 
-.PHONY: setup data test lint
+.PHONY: setup data preprocess test lint
 
 setup:
 	python3 -m venv $(VENV)
@@ -11,6 +11,9 @@ setup:
 
 data:
 	$(PYTHON) -m uz_sentiment.data
+
+preprocess:
+	$(PYTHON) -m uz_sentiment.preprocess
 
 test:
 	$(PYTHON) -m pytest -q

@@ -8,6 +8,8 @@ RAW_DIR: Path = DATA_DIR / "raw"
 PROCESSED_DIR: Path = DATA_DIR / "processed"
 MODELS_DIR: Path = PROJECT_ROOT / "models"
 RAW_DATA_PATH: Path = RAW_DIR / "uzum_reviews.parquet"
+REPORTS_DIR: Path = PROJECT_ROOT / "reports"
+DATA_STATS_PATH: Path = REPORTS_DIR / "data_stats.json"
 
 HF_DATASET_ID: str = "risqaliyevds/uzbek-sentiment-analysis"
 HF_SPLIT: str = "train"
@@ -20,6 +22,8 @@ SOURCE_RATING_COLUMN: str = "rating"
 TEXT_COLUMN: str = "text"
 STARS_COLUMN: str = "stars"
 LABEL_COLUMN: str = "label"
+N_OCCURRENCES_COLUMN: str = "n_occurrences"
+SCRIPT_COLUMN: str = "script"
 
 RATING_TO_STARS: dict[str, int] = {
     "very poor": 1,
@@ -30,6 +34,15 @@ RATING_TO_STARS: dict[str, int] = {
 }
 
 LABELS: tuple[str, ...] = ("negative", "neutral", "positive")
+
+# Yozuv turlari
+SCRIPTS: tuple[str, ...] = ("latin", "cyrillic", "mixed", "other")
+
+# Bo'linmalar va ularning ulushi (stratified 80/10/10)
+SPLIT_NAMES: tuple[str, ...] = ("train", "val", "test")
+VAL_FRACTION: float = 0.1
+TEST_FRACTION: float = 0.1
+RANDOM_SEED: int = 42
 
 
 def stars_to_label(stars: int) -> str:
