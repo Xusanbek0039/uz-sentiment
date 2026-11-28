@@ -1,0 +1,91 @@
+"""transformer.data va TrainConfig uchun testlar: soxta tokenizer bilan, tarmoqsiz."""
+
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from uz_sentiment.config import LABELS
+from uz_sentiment.transformer.config import TrainConfig
+from uz_sentiment.transformer.data import (
+    ID2LABEL,
+    LABEL2ID,
+    casing_report,
+    choose_max_length,
+    encode_labels,
+    measure_token_lengths,
+    save_token_report,
+    subset_splits,
+)
+
+
+class FakeTokenizer:
+    """Har bir so'z = 1 token, boshiga va oxiriga 2 ta maxsus token qo'shadi."""
+
+    def __call__(self, texts: list[str], add_special_tokens: bool = True, **_: object) -> dict:
+        extra = 2 if add_special_tokens else 0
+        return {"input_ids": [[0] * (len(text.split()) + extra) for text in texts]}
+
+    def tokenize(self, text: str) -> list[str]:
+        return text.lower().split()
+
+
+def test_label_mapping_follows_labels_order() -> None:
+    assert list(LABEL2ID) == list(LABELS)
+    assert [ID2LABEL[i] for i in range(len(LABELS))] == list(LABELS)
+    assert encode_labels(["positive", "negative", "neutral"]) == [2, 0, 1]
+    with pytest.raises(ValueError, match="Noma'lum label"):
+        encode_labels(["good"])
+
+
+def test_measure_token_lengths_percentiles() -> None:
+    # 1..100 so'zli matnlar -> 3..102 token
+    texts = [" ".join(["s"] * n) for n in range(1, 101)]
+    stats = measure_token_lengths(FakeTokenizer(), texts)
+    assert stats["max"] == 102
+    assert stats["p50"] == pytest.approx(52.5)
+    assert stats["p99"] == pytest.approx(101.01)
+    assert set(stats) == {"p50", "p90", "p95", "p99", "mean", "max"}
+
+
+@pytest.mark.parametrize(
+    ("p99", "expected"),
+    [(20.0, 24), (24.0, 24), (24.1, 32), (3.0, 8), (127.0, 128), (300.0, 128)],
+)
+def test_choose_max_length_rule(p99: float, expected: int) -> None:
+    chosen = choose_max_length({"p99": p99})
+    assert chosen == expected
+    assert chosen % 8 == 0 and chosen <= 128
+
+
+def test_casing_report_and_save(tmp_path: Path) -> None:
+    report = casing_report(FakeTokenizer(), ["Zo'r", "zo'r"])
+    assert report == {"Zo'r": ["zo'r"], "zo'r": ["zo'r"]}
+    path = tmp_path / "lengths.json"
+    save_token_report("a", {"x": 1}, path)
+    save_token_report("b", {"x": 2}, path)
+    assert '"a"' in path.read_text(encoding="utf-8") and '"b"' in path.read_text(encoding="utf-8")
+
+
+def test_subset_splits_are_stratified() -> None:
+    labels = ["positive"] * 700 + ["negative"] * 200 + ["neutral"] * 100
+    df = pd.DataFrame({"text": [f"m{i}" for i in range(1000)], "label": labels})
+    train, val = subset_splits(df, df, 200)
+    assert len(train) == 200 and len(val) == 50
+    assert train["label"].value_counts().to_dict() == {
+        "positive": 140,
+        "negative": 40,
+        "neutral": 20,
+    }
+    assert subset_splits(df, df, None)[0] is df
+
+
+def test_train_config_run_id_and_validation() -> None:
+    config = TrainConfig(model_name="tahrirchi/tahrirchi-bert-base", class_weighting="sqrt")
+    assert config.run_id == "tahrirchi-base_sqrt"
+    assert TrainConfig(model_name="xlm-roberta-base", subset=2000).run_id == (
+        "xlmr-base_balanced_subset2000"
+    )
+    assert TrainConfig(fp16=False).resolved_fp16() is False
+    with pytest.raises(ValueError, match="class_weighting"):
+        TrainConfig(class_weighting="focal")

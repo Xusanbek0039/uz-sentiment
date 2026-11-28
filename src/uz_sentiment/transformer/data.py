@@ -41,7 +41,11 @@ def token_lengths(tokenizer: Any, texts: Sequence[str]) -> np.ndarray:
 
 def measure_token_lengths(tokenizer: Any, texts: Sequence[str]) -> dict[str, float]:
     """Token uzunligining 50/90/95/99-persentili, o'rtachasi va maksimumi."""
-    lengths = token_lengths(tokenizer, texts)
+    return length_stats(token_lengths(tokenizer, texts))
+
+
+def length_stats(lengths: np.ndarray) -> dict[str, float]:
+    """Tayyor uzunliklar massivi bo'yicha persentillar, o'rtacha va maksimum."""
     if lengths.size == 0:
         raise ValueError("Token uzunligini o'lchash uchun kamida bitta matn kerak")
     stats = {f"p{p}": float(np.percentile(lengths, p)) for p in TOKEN_LENGTH_PERCENTILES}
