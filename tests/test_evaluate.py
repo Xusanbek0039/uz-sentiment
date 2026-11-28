@@ -1,0 +1,78 @@
+"""evaluate moduli uchun testlar: qo'lda hisoblangan kichik misollar."""
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from uz_sentiment.evaluate import (
+    compute_metrics,
+    error_samples,
+    plot_confusion_matrix,
+    plot_per_class_f1,
+    save_metrics,
+)
+
+# 6 ta misol: negative 2/2 to'g'ri, neutral 0/2, positive 2/2
+Y_TRUE = ["negative", "negative", "neutral", "neutral", "positive", "positive"]
+Y_PRED = ["negative", "negative", "negative", "positive", "positive", "positive"]
+
+
+def test_compute_metrics_values() -> None:
+    metrics = compute_metrics(Y_TRUE, Y_PRED)
+    assert metrics["accuracy"] == pytest.approx(4 / 6)
+    per_class = metrics["per_class"]
+    # negative: precision 2/3, recall 1, f1 0.8
+    assert per_class["negative"]["precision"] == pytest.approx(2 / 3)
+    assert per_class["negative"]["recall"] == pytest.approx(1.0)
+    assert per_class["negative"]["f1"] == pytest.approx(0.8)
+    assert per_class["neutral"]["f1"] == pytest.approx(0.0)
+    assert per_class["positive"]["f1"] == pytest.approx(0.8)
+    assert metrics["macro_f1"] == pytest.approx((0.8 + 0.0 + 0.8) / 3)
+    assert metrics["weighted_f1"] == pytest.approx((0.8 * 2 + 0.0 * 2 + 0.8 * 2) / 6)
+    assert [per_class[label]["support"] for label in per_class] == [2, 2, 2]
+    assert "log_loss" not in metrics
+
+
+def test_compute_metrics_with_proba_adds_log_loss() -> None:
+    proba = np.full((len(Y_TRUE), 3), 1 / 3)
+    metrics = compute_metrics(Y_TRUE, Y_PRED, proba)
+    assert metrics["log_loss"] == pytest.approx(np.log(3))
+
+
+def test_compute_metrics_rejects_length_mismatch() -> None:
+    with pytest.raises(ValueError, match="uzunliklari teng emas"):
+        compute_metrics(Y_TRUE, Y_PRED[:-1])
+
+
+def test_plots_are_created(tmp_path: Path) -> None:
+    matrix_path = tmp_path / "cm.png"
+    f1_path = tmp_path / "f1.png"
+    plot_confusion_matrix(Y_TRUE, Y_PRED, matrix_path)
+    plot_confusion_matrix(Y_TRUE, Y_PRED, tmp_path / "cm_counts.png", normalize=False)
+    metrics = compute_metrics(Y_TRUE, Y_PRED)
+    plot_per_class_f1({"A": metrics, "B": metrics}, f1_path)
+    for path in (matrix_path, f1_path, tmp_path / "cm_counts.png"):
+        assert path.exists()
+        assert path.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_save_metrics_writes_json(tmp_path: Path) -> None:
+    path = tmp_path / "sub" / "metrics.json"
+    save_metrics(compute_metrics(Y_TRUE, Y_PRED), path)
+    assert '"macro_f1"' in path.read_text(encoding="utf-8")
+
+
+def test_error_samples_groups_by_pair() -> None:
+    df = pd.DataFrame({"text": [f"matn {i}" for i in range(6)], "label": Y_TRUE})
+    samples = error_samples(df, Y_PRED, n=5, seed=42)
+    pairs = list(zip(samples["true_label"], samples["pred_label"], strict=True))
+    assert pairs == [("neutral", "negative"), ("neutral", "positive")]
+    assert samples["text"].tolist() == ["matn 2", "matn 3"]
+
+
+def test_error_samples_limits_per_pair() -> None:
+    df = pd.DataFrame({"text": [f"m{i}" for i in range(10)], "label": ["neutral"] * 10})
+    samples = error_samples(df, ["negative"] * 10, n=3, seed=42)
+    assert len(samples) == 3
