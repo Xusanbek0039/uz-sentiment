@@ -49,7 +49,9 @@ GRID_C: tuple[float, ...] = (0.3, 1.0, 3.0)
 GRID_MIN_DF: tuple[int, ...] = (2, 5)
 GRID_MAX_FEATURES: tuple[int, ...] = (200_000, 500_000)
 
-LOGREG_SOLVER: str = "saga"
+# liblinear 3 sinfni to'g'ridan-to'g'ri qo'llamaydi, shuning uchun OneVsRest bilan o'raladi.
+# saga bu hajmda bitta fit uchun 10 daqiqadan ko'p vaqt oldi, OvR+liblinear esa ~45 s.
+LOGREG_SOLVER: str = "liblinear"
 LOGREG_MAX_ITER: int = 1000
 SVC_MAX_ITER: int = 5000
 
@@ -157,17 +159,23 @@ def build_features(features: str, min_df: int, max_features: int | None) -> Any:
 
 
 def build_classifier(classifier: str, c: float, class_weight: str | None) -> Any:
-    """Chiziqli klassifikatorni yaratadi: LogisticRegression yoki LinearSVC."""
+    """Chiziqli klassifikatorni yaratadi: OvR LogisticRegression (liblinear) yoki LinearSVC.
+
+    OvR'da class_weight har bir ikkilik masala (sinf / qolganlari) uchun alohida qo'llanadi.
+    """
     from sklearn.linear_model import LogisticRegression
+    from sklearn.multiclass import OneVsRestClassifier
     from sklearn.svm import LinearSVC
 
     if classifier == "logreg":
-        return LogisticRegression(
-            C=c,
-            class_weight=class_weight,
-            solver=LOGREG_SOLVER,
-            max_iter=LOGREG_MAX_ITER,
-            random_state=RANDOM_SEED,
+        return OneVsRestClassifier(
+            LogisticRegression(
+                C=c,
+                class_weight=class_weight,
+                solver=LOGREG_SOLVER,
+                max_iter=LOGREG_MAX_ITER,
+                random_state=RANDOM_SEED,
+            )
         )
     if classifier == "linearsvc":
         return LinearSVC(
@@ -264,9 +272,24 @@ def fit_point(
     classifier = build_classifier(experiment.classifier, point["C"], experiment.class_weight)
     weights = occurrence_weights(train) if experiment.sample_weight else None
     start = time.perf_counter()
-    classifier.fit(fitted.x_train, train[LABEL_COLUMN], sample_weight=weights)
+    fit_classifier(classifier, fitted.x_train, train[LABEL_COLUMN], weights)
     seconds = time.perf_counter() - start
     return build_pipeline(fitted.features, classifier), seconds
+
+
+def fit_classifier(classifier: Any, x: Any, y: pd.Series, weights: np.ndarray | None) -> Any:
+    """Klassifikatorni o'qitadi. OvR ichidagi modelga sample_weight metadata routing orqali
+    uzatiladi (sklearn OneVsRestClassifier boshqacha qabul qilmaydi)."""
+    import sklearn
+
+    if weights is None:
+        return classifier.fit(x, y)
+    inner = getattr(classifier, "estimator", None)
+    if inner is None:
+        return classifier.fit(x, y, sample_weight=weights)
+    with sklearn.config_context(enable_metadata_routing=True):
+        inner.set_fit_request(sample_weight=True)
+        return classifier.fit(x, y, sample_weight=weights)
 
 
 def result_row(
