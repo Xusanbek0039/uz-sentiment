@@ -42,7 +42,7 @@ def download_raw(dataset_id: str = HF_DATASET_ID) -> pd.DataFrame:
     return dataset.to_pandas()
 
 
-def _check_columns(df: pd.DataFrame, required: list[str]) -> None:
+def check_columns(df: pd.DataFrame, required: list[str]) -> None:
     """Kerakli ustunlar mavjudligini tekshiradi."""
     missing = [column for column in required if column not in df.columns]
     if missing:
@@ -72,7 +72,7 @@ def _ratings_to_stars(ratings: pd.Series) -> pd.Series:
 
 def add_labels(df: pd.DataFrame) -> pd.DataFrame:
     """Manba DataFrame'dan `text`, `stars` va `label` ustunli yangi DataFrame yaratadi."""
-    _check_columns(df, [SOURCE_TEXT_COLUMN, SOURCE_RATING_COLUMN])
+    check_columns(df, [SOURCE_TEXT_COLUMN, SOURCE_RATING_COLUMN])
     stars = _ratings_to_stars(_normalize_ratings(df[SOURCE_RATING_COLUMN]))
     return pd.DataFrame(
         {
@@ -120,7 +120,7 @@ def _format_word_stats(texts: pd.Series) -> list[str]:
 
 def describe(df: pd.DataFrame) -> str:
     """Label qo'shilgan DataFrame bo'yicha matnli statistika qaytaradi."""
-    _check_columns(df, [TEXT_COLUMN, LABEL_COLUMN])
+    check_columns(df, [TEXT_COLUMN, LABEL_COLUMN])
     texts = df[TEXT_COLUMN]
     lines = [
         f"Jami sharhlar: {len(df)}",
