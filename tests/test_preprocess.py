@@ -3,7 +3,14 @@
 import pandas as pd
 import pytest
 
-from uz_sentiment.preprocess import deduplicate, detect_script, normalize_text, split
+from uz_sentiment.preprocess import (
+    clean,
+    deduplicate,
+    detect_script,
+    drop_non_text,
+    normalize_text,
+    split,
+)
 
 
 @pytest.mark.parametrize("apostrophe", ["ʻ", "ʼ", "‘", "’", "`", "´", "′", "'"])
@@ -163,3 +170,45 @@ def test_split_is_deterministic_for_same_seed() -> None:
     for name in first:
         pd.testing.assert_frame_equal(first[name], second[name])
     assert not first["train"].equals(split(df, seed=8)["train"])
+
+
+@pytest.mark.parametrize("variant", ["ò", "ó", "ô", "ŏ", "ō", "õ"])
+def test_normalize_text_unifies_o_variants(variant: str) -> None:
+    assert normalize_text(f"z{variant}r") == "zo'r"
+
+
+@pytest.mark.parametrize("variant", ["ğ", "ǵ", "ĝ"])
+def test_normalize_text_unifies_g_variants(variant: str) -> None:
+    assert normalize_text(f"{variant}isht") == "g'isht"
+
+
+def test_normalize_text_handles_uppercase_and_decomposed_variants() -> None:
+    assert normalize_text("ZÒR") == "zo'r"
+    assert normalize_text("zòr") == "zo'r"
+
+
+def test_normalize_text_does_not_unify_word_variants() -> None:
+    assert normalize_text("zor zur") == "zor zur"
+
+
+def test_drop_non_text_removes_other_script() -> None:
+    df = pd.DataFrame(
+        {
+            "text": ["zo'r", ".", "5", "отлично"],
+            "script": ["latin", "other", "other", "cyrillic"],
+        }
+    )
+    result, removed = drop_non_text(df)
+    assert removed == 2
+    assert result["text"].tolist() == ["zo'r", "отлично"]
+
+
+def test_clean_reports_non_text_removed() -> None:
+    raw = _frame(
+        [(".", "negative"), (".", "negative"), ("5", "positive"), ("yaxshi", "positive")]
+    )
+    deduplicated, cleaned, stats = clean(raw)
+    assert len(deduplicated) == 3
+    assert cleaned["text"].tolist() == ["yaxshi"]
+    assert stats["non_text_removed"] == 2
+    assert stats["final_rows"] == 1

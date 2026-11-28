@@ -36,17 +36,30 @@ URL_TOKEN: str = "<url>"
 _APOSTROPHE_VARIANTS: str = "ʻʼ‘’`´′"  # ʻ ʼ ‘ ’ ` ´ ′
 _APOSTROPHE_TABLE: dict[int, str] = {ord(char): "'" for char in _APOSTROPHE_VARIANTS}
 
+# o' va g' harflarining muqobil yozilishlari (faqat harf almashadi, so'z o'zgarmaydi)
+_O_VARIANTS: str = "òóôŏōõ"  # ò ó ô ŏ ō õ
+_G_VARIANTS: str = "ğǵĝ"  # ğ ǵ ĝ
+_LETTER_VARIANT_TABLE: dict[int, str] = {
+    **{ord(char): "o'" for char in _O_VARIANTS},
+    **{ord(char): "g'" for char in _G_VARIANTS},
+}
+
 _URL_PATTERN: re.Pattern[str] = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _REPEATED_LETTER_PATTERN: re.Pattern[str] = re.compile(r"([^\W\d_])\1{2,}")
 _WHITESPACE_PATTERN: re.Pattern[str] = re.compile(r"\s+")
 
 
 def normalize_text(text: str) -> str:
-    """Matnni bir xil ko'rinishga keltiradi. Emoji va tinish belgilari saqlanadi."""
+    """Matnni bir xil ko'rinishga keltiradi. Emoji va tinish belgilari saqlanadi.
+
+    "zòr" kabi muqobil harflar o' / g' ga keltiriladi, lekin "zor" / "zur" kabi
+    so'z variantlari birxillashtirilmaydi.
+    """
     text = unicodedata.normalize("NFC", text)
     text = text.translate(_APOSTROPHE_TABLE)
     text = _URL_PATTERN.sub(URL_TOKEN, text)
     text = text.lower()
+    text = text.translate(_LETTER_VARIANT_TABLE)
     text = _REPEATED_LETTER_PATTERN.sub(r"\1\1", text)
     return _WHITESPACE_PATTERN.sub(" ", text).strip()
 
@@ -118,6 +131,27 @@ def deduplicate(df: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, int]]:
     return result, stats
 
 
+def drop_non_text(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Harfsiz ("other" yozuvli) matnlarni olib tashlaydi, ular sentiment emas, shovqin.
+
+    Natija: tozalangan DataFrame va olib tashlangan qatorlar soni.
+    """
+    check_columns(df, [SCRIPT_COLUMN])
+    is_non_text = df[SCRIPT_COLUMN] == "other"
+    return df[~is_non_text].reset_index(drop=True), int(is_non_text.sum())
+
+
+def clean(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, int]]:
+    """Deduplikatsiya va harfsiz matnlarni olib tashlashni ketma-ket bajaradi.
+
+    Natija: deduplikatsiyadan keyingi DataFrame, yakuniy toza DataFrame va statistika.
+    """
+    deduplicated, stats = deduplicate(df)
+    cleaned, non_text_removed = drop_non_text(deduplicated)
+    stats = {**stats, "non_text_removed": non_text_removed, "final_rows": len(cleaned)}
+    return deduplicated, cleaned, stats
+
+
 def _stratified_split(
     df: pd.DataFrame, test_size: float, seed: int
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -174,7 +208,10 @@ def _count_with_percent(values: pd.Series, categories: tuple[str, ...]) -> dict[
 def build_stats(
     dedup_stats: dict[str, int], deduplicated: pd.DataFrame, splits: dict[str, pd.DataFrame]
 ) -> dict[str, Any]:
-    """Deduplikatsiya, bo'linmalar va yozuv turlari statistikasini bitta lug'atga yig'adi."""
+    """Deduplikatsiya, bo'linmalar va yozuv turlari statistikasini bitta lug'atga yig'adi.
+
+    Yozuv turlari harfsiz matnlar olib tashlanishidan oldingi holat bo'yicha hisoblanadi.
+    """
     return {
         "deduplication": dedup_stats,
         "splits": {
@@ -246,8 +283,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Xato: {exc}", file=sys.stderr)
         return 1
     print(f"O'qildi: {args.input} ({len(raw)} qator). Tozalanmoqda...")
-    deduplicated, dedup_stats = deduplicate(raw)
-    splits = split(deduplicated, seed=args.seed)
+    deduplicated, cleaned, dedup_stats = clean(raw)
+    splits = split(cleaned, seed=args.seed)
     for name, part in splits.items():
         save_parquet(part, args.output_dir / f"{name}.parquet")
     stats = build_stats(dedup_stats, deduplicated, splits)

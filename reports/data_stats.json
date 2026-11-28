@@ -2,69 +2,71 @@
   "deduplication": {
     "input_rows": 352151,
     "empty_after_normalization": 0,
-    "duplicate_rows": 117535,
-    "unique_texts": 234616,
-    "conflicting_texts": 1983,
-    "tie_removed_texts": 551,
-    "output_rows": 234065
+    "duplicate_rows": 118486,
+    "unique_texts": 233665,
+    "conflicting_texts": 1966,
+    "tie_removed_texts": 542,
+    "output_rows": 233123,
+    "non_text_removed": 231,
+    "final_rows": 232892
   },
   "splits": {
     "train": {
-      "total": 187252,
+      "total": 186313,
       "labels": {
         "negative": {
-          "count": 44237,
-          "percent": 23.62
+          "count": 44142,
+          "percent": 23.69
         },
         "neutral": {
-          "count": 8809,
-          "percent": 4.7
+          "count": 8771,
+          "percent": 4.71
         },
         "positive": {
-          "count": 134206,
-          "percent": 71.67
+          "count": 133400,
+          "percent": 71.6
         }
       }
     },
     "val": {
-      "total": 23406,
+      "total": 23289,
       "labels": {
         "negative": {
-          "count": 5530,
-          "percent": 23.63
+          "count": 5517,
+          "percent": 23.69
         },
         "neutral": {
-          "count": 1101,
-          "percent": 4.7
+          "count": 1097,
+          "percent": 4.71
         },
         "positive": {
-          "count": 16775,
-          "percent": 71.67
+          "count": 16675,
+          "percent": 71.6
         }
       }
     },
     "test": {
-      "total": 23407,
+      "total": 23290,
       "labels": {
         "negative": {
-          "count": 5530,
-          "percent": 23.63
+          "count": 5518,
+          "percent": 23.69
         },
         "neutral": {
-          "count": 1101,
-          "percent": 4.7
+          "count": 1096,
+          "percent": 4.71
         },
         "positive": {
-          "count": 16776,
-          "percent": 71.67
+          "count": 16676,
+          "percent": 71.6
         }
       }
     }
   },
   "scripts": {
     "latin": {
-      "count": 232747,
-      "percent": 99.44
+      "count": 231805,
+      "percent": 99.43
     },
     "cyrillic": {
       "count": 1,
@@ -72,7 +74,7 @@
     },
     "mixed": {
       "count": 1086,
-      "percent": 0.46
+      "percent": 0.47
     },
     "other": {
       "count": 231,

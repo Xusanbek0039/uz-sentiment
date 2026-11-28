@@ -55,15 +55,20 @@ Boshqa yo'lga saqlash uchun: `python -m uz_sentiment.data --output data/raw/bosh
 
 1. **Normallashtirish** (`normalize_text`): Unicode NFC; barcha apostrof turlari
    (ʻ ʼ ‘ ’ \` ´ ′) oddiy `'` ga; URL'lar `<url>` tokeniga; kichik harf; 3 va undan ortiq
-   takrorlangan harf 2 taga ("zooooor" → "zoor"); bo'shliqlar bittaga. Emoji va tinish
-   belgilari saqlanadi, so'z variantlari ("zor" / "zur" / "zo'r") birxillashtirilmaydi.
+   takrorlangan harf 2 taga ("zooooor" → "zoor"); o' va g' harflarining muqobil
+   yozilishlari (ò ó ô ŏ ō õ → o', ğ ǵ ĝ → g'; "zòr" → "zo'r"); bo'shliqlar bittaga.
+   Emoji va tinish belgilari saqlanadi, so'z variantlari ("zor" / "zur" / "zo'r")
+   birxillashtirilmaydi.
 2. **Yozuv turini aniqlash** (`detect_script`): `latin`, `cyrillic`, `mixed` yoki `other`.
 3. **Deduplikatsiya** (`deduplicate`): normallashtirilgan matn bo'yicha guruhlash, label
    ko'pchilik ovozi bilan tanlanadi, ovozlar teng bo'lsa matn olib tashlanadi.
    Har bir matn necha marta uchragani `n_occurrences` ustunida saqlanadi.
-4. **Stratified split** (`split`): label bo'yicha 80/10/10 train/val/test, `seed=42`.
+4. **Harfsiz matnlarni olib tashlash** (`drop_non_text`): `other` yozuvli matnlar
+   (".", "5", "...") sentiment emas, shovqin. Ular deduplikatsiyadan keyin, split'dan oldin
+   olib tashlanadi.
+5. **Stratified split** (`split`): label bo'yicha 80/10/10 train/val/test, `seed=42`.
    Bo'linmalar orasida umumiy matn yo'qligi tekshiriladi.
-5. Natijalar: `data/processed/{train,val,test}.parquet` va `reports/data_stats.json`.
+6. Natijalar: `data/processed/{train,val,test}.parquet` va `reports/data_stats.json`.
 
 ### Deduplikatsiyadan oldin va keyin
 
@@ -71,23 +76,24 @@ Boshqa yo'lga saqlash uchun: `python -m uz_sentiment.data --output data/raw/bosh
 |---------------------------------------|----------:|
 | Xom dataset                           | 352 151   |
 | Normallashtirishdan keyin bo'sh       | 0         |
-| Takroriy qatorlar (olib tashlandi)    | 117 535   |
-| Unikal matnlar                        | 234 616   |
-| Ziddiyatli matnlar (turli label)      | 1 983     |
-| Teng ovoz sabab olib tashlangan       | 551       |
-| **Yakuniy dataset**                   | **234 065** |
+| Takroriy qatorlar (olib tashlandi)    | 118 486   |
+| Unikal matnlar                        | 233 665   |
+| Ziddiyatli matnlar (turli label)      | 1 966     |
+| Teng ovoz sabab olib tashlangan       | 542       |
+| Harfsiz matnlar (olib tashlandi)      | 231       |
+| **Yakuniy dataset**                   | **232 892** |
 
 | Sinf     | Oldin            | Keyin             |
 |----------|-----------------:|------------------:|
-| negative | 65 475 (18.59%)  | 55 297 (23.62%)   |
-| neutral  | 15 801 (4.49%)   | 11 011 (4.70%)    |
-| positive | 270 875 (76.92%) | 167 757 (71.67%)  |
+| negative | 65 475 (18.59%)  | 55 177 (23.69%)   |
+| neutral  | 15 801 (4.49%)   | 10 964 (4.71%)    |
+| positive | 270 875 (76.92%) | 166 751 (71.60%)  |
 
 | Bo'linma | Jami    | negative | neutral | positive |
 |----------|--------:|---------:|--------:|---------:|
-| train    | 187 252 | 44 237   | 8 809   | 134 206  |
-| val      | 23 406  | 5 530    | 1 101   | 16 775   |
-| test     | 23 407  | 5 530    | 1 101   | 16 776   |
+| train    | 186 313 | 44 142   | 8 771   | 133 400  |
+| val      | 23 289  | 5 517    | 1 097   | 16 675   |
+| test     | 23 290  | 5 518    | 1 096   | 16 676   |
 
 ### Nega takrorlar split'dan oldin olib tashlanadi
 
