@@ -1,0 +1,82 @@
+{
+  "deduplication": {
+    "input_rows": 352151,
+    "empty_after_normalization": 0,
+    "duplicate_rows": 117535,
+    "unique_texts": 234616,
+    "conflicting_texts": 1983,
+    "tie_removed_texts": 551,
+    "output_rows": 234065
+  },
+  "splits": {
+    "train": {
+      "total": 187252,
+      "labels": {
+        "negative": {
+          "count": 44237,
+          "percent": 23.62
+        },
+        "neutral": {
+          "count": 8809,
+          "percent": 4.7
+        },
+        "positive": {
+          "count": 134206,
+          "percent": 71.67
+        }
+      }
+    },
+    "val": {
+      "total": 23406,
+      "labels": {
+        "negative": {
+          "count": 5530,
+          "percent": 23.63
+        },
+        "neutral": {
+          "count": 1101,
+          "percent": 4.7
+        },
+        "positive": {
+          "count": 16775,
+          "percent": 71.67
+        }
+      }
+    },
+    "test": {
+      "total": 23407,
+      "labels": {
+        "negative": {
+          "count": 5530,
+          "percent": 23.63
+        },
+        "neutral": {
+          "count": 1101,
+          "percent": 4.7
+        },
+        "positive": {
+          "count": 16776,
+          "percent": 71.67
+        }
+      }
+    }
+  },
+  "scripts": {
+    "latin": {
+      "count": 232747,
+      "percent": 99.44
+    },
+    "cyrillic": {
+      "count": 1,
+      "percent": 0.0
+    },
+    "mixed": {
+      "count": 1086,
+      "percent": 0.46
+    },
+    "other": {
+      "count": 231,
+      "percent": 0.1
+    }
+  }
+}
