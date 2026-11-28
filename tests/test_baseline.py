@@ -65,6 +65,9 @@ def test_grid_points_shapes() -> None:
     best = {"min_df": 2, "max_features": 200_000, "C": 1.0}
     assert grid_points(EXPERIMENTS["E5"], best) == [best]
     assert len(grid_points(EXPERIMENTS["E6"], best)) == 3
+    extension = grid_points(EXPERIMENTS["E4c"], best)
+    assert [point["C"] for point in extension] == [0.1, 0.03]
+    assert all(point["min_df"] == 2 for point in extension)
 
 
 def test_grid_points_requires_source_params() -> None:

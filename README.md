@@ -173,11 +173,14 @@ To'liq grid: [`reports/experiments.csv`](reports/experiments.csv).
 | **E4** | **word + char_wb, balanced** | **C=0.3, min_df=2** | **0.665** | 0.859 | 0.817 | **0.247** | 0.930 |
 | E5 | E4 + sample_weight=log1p(n) | C=0.3, min_df=2 | 0.662 | 0.854 | 0.815 | 0.244 | 0.927 |
 | E6 | E4 belgilari + LinearSVC | C=0.3 | 0.650 | 0.878 | 0.822 | 0.186 | 0.941 |
+| E4c | E4, C grid kengaytmasi {0.1, 0.03} | C=0.1 | 0.660 | 0.847 | 0.811 | 0.248 | 0.922 |
 
 E1–E5: `OneVsRestClassifier(LogisticRegression(solver="liblinear"))`. `saga` bu hajmda bitta
 fit uchun 10 daqiqadan ko'p vaqt oldi. Char lug'ati `min_df=2` da 172k belgi, shuning
 uchun `max_features=500k` grid nuqtalari 200k bilan bir xil bo'ladi. Ular o'qitilmagan,
-CSV'da izoh bilan qoldirilgan.
+CSV'da izoh bilan qoldirilgan. E4 ning eng yaxshi C qiymati grid chegarasida (0.3) chiqqani uchun 5-kunda
+C ∈ {0.1, 0.03} qo'shimcha sinaldi (E4c): val macro-F1 pasaydi (0.660 / 0.649), demak
+optimum C=0.3 atrofida va E4 eng yaxshi baseline bo'lib qoladi.
 
 **Eng yaxshi model (E4) test to'plamida:** macro-F1 **0.663**, accuracy 0.855,
 weighted-F1 0.869. Sinflar bo'yicha F1: negative 0.813, neutral 0.250, positive 0.928.

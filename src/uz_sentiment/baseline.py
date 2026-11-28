@@ -47,6 +47,8 @@ CHAR_NGRAM_RANGE: tuple[int, int] = (2, 5)
 
 # Kichik grid
 GRID_C: tuple[float, ...] = (0.3, 1.0, 3.0)
+# 5-kun: E4 ning eng yaxshi C qiymati grid chegarasida (0.3) chiqdi, pastroq qiymatlar
+GRID_C_EXTENSION: tuple[float, ...] = (0.1, 0.03)
 GRID_MIN_DF: tuple[int, ...] = (2, 5)
 GRID_MAX_FEATURES: tuple[int, ...] = (200_000, 500_000)
 
@@ -71,7 +73,8 @@ class Experiment:
     class_weight: str | None
     sample_weight: bool = False
     reuse_best_of: str | None = None
-    grid_c: bool = True
+    # None: manba tajribaning eng yaxshi C qiymati ishlatiladi
+    c_grid: tuple[float, ...] | None = GRID_C
 
 
 EXPERIMENTS: dict[str, Experiment] = {
@@ -82,6 +85,15 @@ EXPERIMENTS: dict[str, Experiment] = {
         Experiment("E3", "char_wb TF-IDF (2-5), LogReg, balanced", "char", "logreg", "balanced"),
         Experiment("E4", "word + char_wb, LogReg, balanced", "word+char", "logreg", "balanced"),
         Experiment(
+            "E4c",
+            "E4 eng yaxshi belgilari, kichikroq C (grid kengaytmasi)",
+            "word+char",
+            "logreg",
+            "balanced",
+            reuse_best_of=BEST_FEATURES_SOURCE,
+            c_grid=GRID_C_EXTENSION,
+        ),
+        Experiment(
             "E5",
             "E4 eng yaxshisi + sample_weight=log1p(n_occurrences)",
             "word+char",
@@ -89,7 +101,7 @@ EXPERIMENTS: dict[str, Experiment] = {
             "balanced",
             sample_weight=True,
             reuse_best_of=BEST_FEATURES_SOURCE,
-            grid_c=False,
+            c_grid=None,
         ),
         Experiment(
             "E6",
@@ -215,12 +227,12 @@ def grid_points(experiment: Experiment, best_params: dict[str, Any] | None) -> l
                 f"{experiment.reuse_best_of}` ni ishga tushiring."
             )
         base = {key: best_params[key] for key in ("min_df", "max_features")}
-        c_values = GRID_C if experiment.grid_c else (best_params["C"],)
+        c_values = experiment.c_grid or (best_params["C"],)
         return [{**base, "C": c} for c in c_values]
     caps: tuple[int | None, ...] = (None,) if experiment.features == "word" else GRID_MAX_FEATURES
     return [
         {"min_df": min_df, "max_features": cap, "C": c}
-        for min_df, cap, c in product(GRID_MIN_DF, caps, GRID_C)
+        for min_df, cap, c in product(GRID_MIN_DF, caps, experiment.c_grid or GRID_C)
     ]
 
 
