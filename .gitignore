@@ -1,0 +1,20 @@
+# Virtual muhit
+.venv/
+
+# Python keshlari
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Ma'lumotlar va modellar (.gitkeep fayllari qoladi)
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+models/*
+!models/.gitkeep
