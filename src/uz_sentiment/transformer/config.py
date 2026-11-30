@@ -61,6 +61,8 @@ class TrainConfig:
     gradient_accumulation_steps: int = 1
     early_stopping_patience: int = 1
     group_by_length: bool = True
+    # Kichik GPU uchun: so'z embedding jadvali o'qitilmaydi (XLM-R da 192M parametr)
+    freeze_embeddings: bool = False
     experiment_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -77,8 +79,9 @@ class TrainConfig:
         """Natija papkasi nomi: model qisqa nomi + weighting (+ nostandart lr, + subset)."""
         short = MODEL_SHORT_NAMES.get(self.model_name, self.model_name.split("/")[-1])
         lr = f"_lr{self.lr:g}" if self.lr != DEFAULT_LR else ""
+        frozen = "_frozenemb" if self.freeze_embeddings else ""
         subset = f"_subset{self.subset}" if self.subset else ""
-        return f"{short}_{self.class_weighting}{lr}{subset}"
+        return f"{short}_{self.class_weighting}{lr}{frozen}{subset}"
 
     @property
     def run_dir(self) -> Path:

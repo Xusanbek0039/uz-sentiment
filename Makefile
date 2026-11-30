@@ -2,7 +2,8 @@
 VENV := .venv
 PYTHON := $(VENV)/bin/python
 
-.PHONY: setup data preprocess baseline error-analysis predict test lint
+.PHONY: setup setup-transformer data preprocess baseline error-analysis predict
+.PHONY: train-transformer predict-transformer compare test lint
 
 setup:
 	python3 -m venv $(VENV)
@@ -25,6 +26,26 @@ error-analysis:
 TEXT ?= zo'r ekan, tez yetib keldi
 predict:
 	$(PYTHON) -m uz_sentiment.predict "$(TEXT)"
+
+# Transformer: avval `make setup-transformer` (CUDA uchun torch'ni README bo'yicha o'rnating)
+setup-transformer:
+	$(PYTHON) -m pip install -e ".[dev,transformer]"
+
+# Misol: make train-transformer MODEL=xlm-roberta-base WEIGHTING=sqrt EXTRA=--freeze-embeddings
+MODEL ?= tahrirchi/tahrirchi-bert-base
+WEIGHTING ?= sqrt
+EPOCHS ?= 3
+EXTRA ?=
+train-transformer:
+	$(PYTHON) -m uz_sentiment.transformer.train --model $(MODEL) --weighting $(WEIGHTING) --epochs $(EPOCHS) $(EXTRA)
+
+# Misol: make predict-transformer RUN=tahrirchi-base_sqrt TEXT="zo'r ekan"
+RUN ?= tahrirchi-base_sqrt
+predict-transformer:
+	$(PYTHON) -m uz_sentiment.predict --backend transformer --model models/transformer/$(RUN) "$(TEXT)"
+
+compare:
+	$(PYTHON) -m uz_sentiment.compare
 
 test:
 	$(PYTHON) -m pytest -q

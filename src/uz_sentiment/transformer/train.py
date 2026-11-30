@@ -241,12 +241,25 @@ def load_data(config: TrainConfig) -> tuple[pd.DataFrame, pd.DataFrame]:
 
 def build_model(config: TrainConfig) -> Any:
     """Tasniflash boshi bilan model, label xaritasi LABELS tartibida."""
-    return AutoModelForSequenceClassification.from_pretrained(
+    model = AutoModelForSequenceClassification.from_pretrained(
         config.model_name,
         num_labels=len(LABELS),
         id2label=ID2LABEL,
         label2id=LABEL2ID,
     )
+    if config.freeze_embeddings:
+        freeze_word_embeddings(model)
+    return model
+
+
+def freeze_word_embeddings(model: Any) -> None:
+    """So'z embedding jadvalini muzlatadi: gradient va optimizer holati unga ajratilmaydi."""
+    model.get_input_embeddings().weight.requires_grad_(False)
+
+
+def trainable_parameters(model: Any) -> int:
+    """O'qitiladigan parametrlar soni."""
+    return sum(p.numel() for p in model.parameters() if p.requires_grad)
 
 
 # ---------------------------------------------------------------- natijalarni saqlash
@@ -282,6 +295,7 @@ def experiment_row(
         "seconds_per_step": summary["seconds_per_step"],
         "size_mb": summary["size_mb"],
         "parameters_m": round(summary["parameters"] / 1e6, 1),
+        "trainable_m": round(summary["trainable_parameters"] / 1e6, 1),
         "gpu_name": summary["gpu_name"],
         "max_gpu_memory_mb": summary["max_gpu_memory_mb"],
         "note": summary.get("note", ""),
@@ -366,6 +380,7 @@ def train(config: TrainConfig, limit_hours: float | None = MAX_EXPECTED_HOURS) -
         "epochs_run": float(trainer.state.epoch or 0),
         "best_epoch": _best_epoch(trainer),
         "parameters": sum(p.numel() for p in model.parameters()),
+        "trainable_parameters": trainable_parameters(model),
         "train_size": len(train_df),
         "val_size": len(val_df),
         **gpu_info(),
@@ -402,6 +417,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--patience", type=int, default=defaults.early_stopping_patience)
     parser.add_argument("--experiment-id", default=None, help="Masalan T1")
     parser.add_argument(
+        "--freeze-embeddings",
+        action="store_true",
+        help="So'z embedding jadvalini o'qitmaslik (kichik GPU xotirasi uchun)",
+    )
+    parser.add_argument(
         "--fp16",
         action=argparse.BooleanOptionalAction,
         default=None,
@@ -431,6 +451,7 @@ def config_from_args(args: argparse.Namespace) -> TrainConfig:
         early_stopping_patience=args.patience,
         experiment_id=args.experiment_id,
         fp16=args.fp16,
+        freeze_embeddings=args.freeze_embeddings,
     )
 
 

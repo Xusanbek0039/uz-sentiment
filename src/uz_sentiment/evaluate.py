@@ -5,6 +5,7 @@ TF-IDF baseline uchun ham, transformer uchun ham bir xil ishlatiladi.
 """
 
 import json
+import math
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -244,3 +245,48 @@ def error_samples(
 def _error_pairs() -> list[tuple[str, str]]:
     """LABELS tartibidagi barcha (haqiqiy, bashorat) xato juftliklari."""
     return [(true, pred) for true in LABELS for pred in LABELS if true != pred]
+
+
+# ---------------------------------------------------------------- ikki modelni solishtirish
+
+# b + c shundan kam bo'lsa, chi-kvadrat o'rniga aniq binomial test ishlatiladi
+MCNEMAR_EXACT_THRESHOLD: int = 25
+
+
+def mcnemar_test(
+    y_true: Sequence[str], pred_a: Sequence[str], pred_b: Sequence[str]
+) -> dict[str, Any]:
+    """Ikki model bir xil test to'plamidagi xatolari bo'yicha statistik farq qiladimi (McNemar).
+
+    b: A to'g'ri, B xato; c: A xato, B to'g'ri. b + c < 25 bo'lsa aniq binomial test,
+    aks holda uzluksizlik tuzatmali chi-kvadrat (df=1): p = erfc(sqrt(chi2 / 2)).
+    """
+    _check_lengths(y_true, pred_a)
+    _check_lengths(y_true, pred_b)
+    truth = np.asarray(y_true)
+    correct_a, correct_b = np.asarray(pred_a) == truth, np.asarray(pred_b) == truth
+    b = int((correct_a & ~correct_b).sum())
+    c = int((~correct_a & correct_b).sum())
+    if b + c < MCNEMAR_EXACT_THRESHOLD:
+        method, statistic, p_value = "exact_binomial", float(min(b, c)), _binomial_p(b, c)
+    else:
+        statistic = (abs(b - c) - 1) ** 2 / (b + c)
+        method, p_value = "chi2_continuity", math.erfc(math.sqrt(statistic / 2))
+    return {
+        "a_correct_b_wrong": b,
+        "a_wrong_b_correct": c,
+        "both_correct": int((correct_a & correct_b).sum()),
+        "both_wrong": int((~correct_a & ~correct_b).sum()),
+        "method": method,
+        "statistic": float(statistic),
+        "p_value": float(p_value),
+    }
+
+
+def _binomial_p(b: int, c: int) -> float:
+    """Ikki tomonlama aniq binomial p-qiymati (p=0.5)."""
+    n = b + c
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(min(b, c) + 1)) / 2**n
+    return min(1.0, 2 * tail)

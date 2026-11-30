@@ -89,6 +89,10 @@ def test_train_config_run_id_and_validation() -> None:
     assert TrainConfig(model_name="xlm-roberta-base", class_weighting="sqrt", lr=1e-5).run_id == (
         "xlmr-base_sqrt_lr1e-05"
     )
+    frozen = TrainConfig(
+        model_name="xlm-roberta-base", class_weighting="sqrt", freeze_embeddings=True
+    )
+    assert frozen.run_id == "xlmr-base_sqrt_frozenemb"
     assert TrainConfig(fp16=False).resolved_fp16() is False
     with pytest.raises(ValueError, match="class_weighting"):
         TrainConfig(class_weighting="focal")
@@ -117,3 +121,22 @@ def test_fast_fp16_rule(
     assert fast_fp16_available() is expected
     assert TrainConfig().resolved_fp16() is expected
     assert TrainConfig(fp16=True).resolved_fp16() is True
+
+
+def test_freeze_word_embeddings_on_tiny_model() -> None:
+    transformers = pytest.importorskip("transformers")
+    from uz_sentiment.transformer.train import freeze_word_embeddings, trainable_parameters
+
+    config = transformers.BertConfig(
+        vocab_size=50,
+        hidden_size=8,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        intermediate_size=16,
+        num_labels=3,
+    )
+    model = transformers.BertForSequenceClassification(config)
+    before = trainable_parameters(model)
+    freeze_word_embeddings(model)
+    assert not model.get_input_embeddings().weight.requires_grad
+    assert before - trainable_parameters(model) == 50 * 8

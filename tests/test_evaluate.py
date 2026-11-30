@@ -10,6 +10,7 @@ from uz_sentiment.evaluate import (
     align_proba,
     compute_metrics,
     error_samples,
+    mcnemar_test,
     plot_confusion_matrix,
     plot_per_class_f1,
     save_metrics,
@@ -85,3 +86,37 @@ def test_align_proba_reorders_columns() -> None:
     assert aligned.tolist() == [[0.2, 0.1, 0.7]]
     with pytest.raises(ValueError, match="yo'q"):
         align_proba(proba, ["positive", "negative", "other"])
+
+
+def _mcnemar_case(b: int, c: int, both_right: int, both_wrong: int) -> tuple[list, list, list]:
+    """Berilgan b/c/ikkalasi to'g'ri/ikkalasi xato sonlari bilan soxta bashoratlar."""
+    truth = ["positive"] * (b + c + both_right + both_wrong)
+    pred_a = ["positive"] * b + ["negative"] * c + ["positive"] * both_right
+    pred_b = ["negative"] * b + ["positive"] * c + ["positive"] * both_right
+    pred_a += ["neutral"] * both_wrong
+    pred_b += ["negative"] * both_wrong
+    return truth, pred_a, pred_b
+
+
+def test_mcnemar_chi2_hand_computed() -> None:
+    # b=30, c=10: chi2 = (|30-10|-1)^2 / 40 = 9.025, p = 0.002663 (chi2 df=1 jadvali)
+    result = mcnemar_test(*_mcnemar_case(30, 10, 5, 5))
+    assert result["a_correct_b_wrong"] == 30 and result["a_wrong_b_correct"] == 10
+    assert result["both_correct"] == 5 and result["both_wrong"] == 5
+    assert result["method"] == "chi2_continuity"
+    assert result["statistic"] == pytest.approx(9.025)
+    assert result["p_value"] == pytest.approx(0.002663, abs=1e-6)
+
+
+def test_mcnemar_exact_hand_computed() -> None:
+    # b=10, c=2, n=12: p = 2 * (C(12,0) + C(12,1) + C(12,2)) / 2^12 = 158 / 4096
+    result = mcnemar_test(*_mcnemar_case(10, 2, 3, 0))
+    assert result["method"] == "exact_binomial"
+    assert result["p_value"] == pytest.approx(158 / 4096)
+
+
+def test_mcnemar_identical_models() -> None:
+    truth, pred_a, _ = _mcnemar_case(5, 5, 10, 2)
+    result = mcnemar_test(truth, pred_a, pred_a)
+    assert result["a_correct_b_wrong"] == result["a_wrong_b_correct"] == 0
+    assert result["p_value"] == 1.0

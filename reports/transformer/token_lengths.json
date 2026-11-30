@@ -1,0 +1,42 @@
+{
+  "tahrirchi/tahrirchi-bert-base": {
+    "train_texts": 186313,
+    "token_lengths": {
+      "p50": 12.0,
+      "p90": 29.0,
+      "p95": 38.0,
+      "p99": 63.0,
+      "mean": 15.960308727786037,
+      "max": 886
+    },
+    "chosen_max_length": 64,
+    "used_max_length": 64,
+    "truncated_share": 0.009500142233767907,
+    "casing": {
+      "Zo'r": [
+        "Zo",
+        "'",
+        "r"
+      ],
+      "zo'r": [
+        "zo",
+        "'",
+        "r"
+      ],
+      "Yaxshi": [
+        "Yaxshi"
+      ],
+      "yaxshi": [
+        "yaxshi"
+      ],
+      "zo'r ekan, rahmat": [
+        "zo",
+        "'",
+        "r",
+        "Ġekan",
+        ",",
+        "Ġrahmat"
+      ]
+    }
+  }
+}

@@ -55,6 +55,65 @@ python -m venv .venv
 
 Boshqa yo'lga saqlash uchun: `python -m uz_sentiment.data --output data/raw/boshqa.parquet`
 
+### Transformer (ixtiyoriy, GPU tavsiya etiladi)
+
+Transformer bog'liqliklari alohida extra'da (`torch`, `transformers`, `accelerate`), baseline
+ularsiz ishlaydi.
+
+**1. CUDA'li torch.** pytorch.org dagi rasmiy buyruq (Windows, pip, CUDA 12.6). CUDA'siz
+`pip install torch` faqat CPU versiyasini o'rnatadi:
+
+```powershell
+.venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/cu126
+.venv\Scripts\python -m pip install -e ".[dev,transformer]"
+.venv\Scripts\python -c "import torch; print(torch.cuda.is_available())"   # True bo'lishi kerak
+```
+
+Linux/macOS: `make setup-transformer` (Linux'da CUDA versiyasini pytorch.org dan tanlang).
+
+**2. O'qitish (lokal).** max_length token uzunligining 99-persentilidan avtomatik tanlanadi.
+200-qadamdan keyin taxminiy vaqt chiqadi, 2 soatdan oshsa o'qitish to'xtaydi
+(`--allow-long` bilan davom ettiriladi):
+
+```powershell
+# smoke test: 2000 ta matn, 1 epoch (~1 daqiqa GPU'da)
+.venv\Scripts\python -m uz_sentiment.transformer.train --subset 2000 --epochs 1
+
+# T1-T3
+.venv\Scripts\python -m uz_sentiment.transformer.train --model tahrirchi/tahrirchi-bert-base --weighting balanced --experiment-id T1
+.venv\Scripts\python -m uz_sentiment.transformer.train --model tahrirchi/tahrirchi-bert-base --weighting sqrt --experiment-id T2
+.venv\Scripts\python -m uz_sentiment.transformer.train --model xlm-roberta-base --weighting sqrt --freeze-embeddings --experiment-id T3
+
+# test'da solishtirish (eng yaxshi transformer val macro-F1 bo'yicha tanlanadi)
+.venv\Scripts\python -m uz_sentiment.compare
+```
+
+Linux/macOS: `make train-transformer MODEL=... WEIGHTING=...` va `make compare`.
+
+**Kichik GPU (4 GB):** fp16 avtomatik faqat tez fp16'li GPU'larda yoqiladi. GTX 16xx da
+fp16 fp32 dan ~5 baravar sekin o'lchangan, shuning uchun u yerda fp32 ishlatiladi. XLM-R
+4 GB ga faqat `--freeze-embeddings` bilan sig'adi.
+
+**3. O'qitish (Colab/Kaggle).** [`notebooks/train_transformer_colab.ipynb`](notebooks/train_transformer_colab.ipynb)
+ni Colab'da oching (T4 GPU), kataklarni ketma-ket ishga tushiring va natija zip'ini loyiha
+papkasiga oching.
+
+**4. Bashorat:**
+
+```powershell
+.venv\Scripts\python -m uz_sentiment.predict --backend transformer --model models/transformer/tahrirchi-base_sqrt "zo'r ekan, tez yetib keldi"
+```
+
+Linux/macOS: `make predict-transformer RUN=tahrirchi-base_sqrt TEXT="zo'r ekan"`.
+`--backend` berilmasa, model papkasi tarkibidan aniqlanadi. `--model` ga HF Hub ID ham berish
+mumkin.
+
+**5. HuggingFace Hub'ga yuklash** (token: `$env:HF_TOKEN="hf_..."`):
+
+```powershell
+.venv\Scripts\python -m uz_sentiment.transformer.push_to_hub models/transformer/<run_id> Xusanbek0039/uz-sentiment-tahrirchi
+```
+
 ## Ma'lumotni tayyorlash
 
 `python -m uz_sentiment.preprocess` quyidagi qadamlarni bajaradi:
